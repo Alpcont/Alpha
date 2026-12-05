@@ -64,6 +64,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          # The first main build of each version also gets a plain "v<version>" release (e.g. v1.0).
+          if ! gh release view "v$VER" > /dev/null 2>&1; then
+            gh release create "v$VER" "app/build/outputs/apk/debug/$APP.apk" --target "$GITHUB_SHA" \
+              --title "$APP $VER" --notes "First build of $APP $VER. Tap $APP.apk below to download and install." \
+              --latest=false
+          fi
           gh release create "v$VER-build${{ github.run_number }}" \
             "app/build/outputs/apk/debug/$APP.apk" \
             --title "$APP $VER (build ${{ github.run_number }})" \

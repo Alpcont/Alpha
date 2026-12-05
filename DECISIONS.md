@@ -25,13 +25,17 @@ easy to change later — tell Claude which one you'd like different.
 8. **CI.** The workflow now runs `testDebugUnitTest lintDebug assembleDebug` on every push to any branch
    and on manual dispatch, uploads an artifact called `Alpha-apk`, and — exactly like the template —
    publishes a GitHub Release marked *latest* for pushes to `main`. Feature-branch pushes upload the
-   artifact only (so half-finished builds never become "latest").
+   artifact only (so half-finished builds never become "latest"). One addition: the first `main` build
+   of each version also creates a plain release named after the version (`v1.0`), as the spec asked;
+   the "latest" link keeps pointing at the newest build.
 9. **Font.** JetBrains Mono (SIL Open Font License, licence file included) is bundled for figures to
    get the "calm trading terminal" look with true tabular numerals. ~0.6 MB.
 
 ## Privacy & data
 10. **No INTERNET permission, no backup.** `allowBackup="false"` so your usage history never leaves the
-    phone through Google backup either. CSV export via the share sheet is the only way data goes out.
+    phone through Google backup either; CSV export via the share sheet is the only way data goes out.
+    (The APK also lists `WAKE_LOCK`, `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE`, added
+    automatically by WorkManager; none of them allows network access.)
 11. **Package visibility.** Uses `<queries>` for launcher (and home-screen) intents — not
     `QUERY_ALL_PACKAGES`. Apps without a launcher icon are still measured but don't show in the list.
 12. **Storage.** Room for per-app, per-hour usage, app classes, budget history, friction events and
