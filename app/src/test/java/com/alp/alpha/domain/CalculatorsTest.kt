@@ -125,6 +125,24 @@ class MetricsTest {
     }
 
     @Test
+    fun budgetSuggestionIsTenPercentBelowAverageRoundedToFive() {
+        assertEquals(80, Metrics.suggestBudget(90.0)) // 81 → 80
+        assertEquals(40, Metrics.suggestBudget(47.0)) // 42.3 → 40
+        assertEquals(Defaults.MIN_BUDGET, Metrics.suggestBudget(2.0))
+        assertEquals(Defaults.BUDGET_MIN, Metrics.suggestBudget(0.0))
+        assertEquals(Defaults.MAX_BUDGET, Metrics.suggestBudget(5000.0))
+    }
+
+    @Test
+    fun averageSpentUsesClosedDaysWithData() {
+        val today = ed("2026-12-05")
+        val totals = mapOf(today - 1 to spend(today - 1, 60), today - 2 to spend(today - 2, 30), today to spend(today, 500))
+        assertEquals(45.0, Metrics.averageSpent(totals, today, today - 2), 1e-9)
+        assertEquals(90.0 / 7, Metrics.averageSpent(totals, today, today - 30), 1e-9)
+        assertEquals(0.0, Metrics.averageSpent(totals, today, null), 1e-9)
+    }
+
+    @Test
     fun formatting() {
         assertEquals("47m", Fmt.minutes(47))
         assertEquals("1h 05m", Fmt.minutes(65))
@@ -268,6 +286,13 @@ class PolicyTest {
     }
 
     @Test
+    fun acceptedPolicyTakesEffectAfterTheReportWeek() {
+        val monday = ed("2026-11-30")
+        assertEquals(monday + 7, Policy.effectiveDay(monday, monday + 6)) // accepted on Sunday → Monday
+        assertEquals(monday + 9, Policy.effectiveDay(monday, monday + 9)) // accepted later → today
+    }
+
+    @Test
     fun weeklyReport() {
         val monday = ed("2026-11-30")
         val budgets = BudgetHistory(listOf(BudgetEntry(monday - 30, 60)))
@@ -304,8 +329,11 @@ class PolicyTest {
         val r = WeeklyReports.build(monday, emptyMap(), budgets, monday, monday + 2, emptyList(), 0, 0)
         assertEquals(3, r.daysUnder)
         assertNull(r.prevTotalMin)
-        assertEquals(PolicyAction.LOOSEN, r.proposal.action)
-        assertTrue(r.statement.isNotBlank())
+        assertFalse(r.isComplete)
+        assertEquals(3, r.dataDays)
+        // A partial week never moves policy.
+        assertEquals(PolicyAction.HOLD, r.proposal.action)
+        assertTrue(r.statement.contains("3 of 7 days observed"))
     }
 }
 

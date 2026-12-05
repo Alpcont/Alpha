@@ -30,11 +30,22 @@ data class WeeklyReport(
     val avoidedOpens: Int,
     val proposal: PolicyProposal,
     val statement: String,
-)
+    /** Days of the week that have data (days before the first data day or after today have none). */
+    val dataDays: Int = 7,
+) {
+    /** Only a full week of data can move policy; partial weeks always hold. */
+    val isComplete: Boolean get() = dataDays >= 7
+}
 
 /** The policy rule: ≥6/7 days under budget → tighten 5 min; ≤3/7 → loosen 5 min; otherwise hold. */
 object Policy {
     const val STEP = 5
+
+    /**
+     * Day an accepted proposal takes effect: the Monday after the report's week if accepted on its
+     * Sunday (so the closed week keeps its budget), otherwise today.
+     */
+    fun effectiveDay(weekStart: Long, today: Long): Long = maxOf(today, weekStart + 7)
 
     fun propose(daysUnder: Int, budget: Int): PolicyProposal = when {
         daysUnder >= 6 -> PolicyProposal(PolicyAction.TIGHTEN, budget, maxOf(Defaults.MIN_BUDGET, budget - STEP))
@@ -69,7 +80,12 @@ object WeeklyReports {
         val prevTotal = if (prevDays.isEmpty()) null else prevDays.sumOf { totals[it]?.spentMin ?: 0 }
         val change = if (prevTotal == null || prevTotal == 0) null else (total - prevTotal) * 100.0 / prevTotal
         val daysUnder = days.count { it.underBudget }
-        val proposal = Policy.propose(daysUnder, budgets.budgetFor(weekStart + 6))
+        val budgetAtClose = budgets.budgetFor(minOf(weekStart + 6, today))
+        val proposal = if (withData.size >= 7) {
+            Policy.propose(daysUnder, budgetAtClose)
+        } else {
+            PolicyProposal(PolicyAction.HOLD, budgetAtClose, budgetAtClose)
+        }
         val afterHours = withData.sumOf { totals[it.epochDay]?.afterHoursMin ?: 0 }
         val invested = withData.sumOf { totals[it.epochDay]?.investedMin ?: 0 }
         val draft = WeeklyReport(
@@ -88,6 +104,7 @@ object WeeklyReports {
             avoidedOpens = avoidedOpens,
             proposal = proposal,
             statement = "",
+            dataDays = withData.size,
         )
         return draft.copy(statement = Statement.write(draft))
     }
@@ -149,7 +166,9 @@ object Statement {
         val s2 = "The budget was met on ${r.daysUnder} of 7 days, and $afterHours."
 
         val p = r.proposal
-        val s3 = when (p.action) {
+        val s3 = if (!r.isComplete) {
+            "With only ${r.dataDays} of 7 days observed, the Committee holds policy until a full week of data is available."
+        } else when (p.action) {
             PolicyAction.TIGHTEN -> pick(
                 listOf(
                     "With conditions this firm, the Committee proposes tightening the daily budget by ${Policy.STEP} minutes to ${Fmt.minutes(p.proposedBudget)}.",

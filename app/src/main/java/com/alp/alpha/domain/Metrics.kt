@@ -65,6 +65,21 @@ data class Mover(
 
 object Metrics {
 
+    /** Starting budget: ~10 % below the recent average, rounded to 5 minutes, within the allowed range. */
+    fun suggestBudget(avgSpentMin: Double): Int {
+        if (avgSpentMin <= 0.0) return Defaults.BUDGET_MIN
+        val raw = ((avgSpentMin * 0.9) / 5.0).roundToInt() * 5
+        return raw.coerceIn(Defaults.MIN_BUDGET, Defaults.MAX_BUDGET)
+    }
+
+    /** Average daily consumption over the last [n] closed days that have data (0 if none). */
+    fun averageSpent(totals: Map<Long, DayTotals>, today: Long, firstDataDay: Long?, n: Int = 7): Double {
+        if (firstDataDay == null) return 0.0
+        val days = ((today - n)..(today - 1)).filter { it >= firstDataDay }
+        if (days.isEmpty()) return 0.0
+        return days.sumOf { totals[it]?.spentMin ?: 0 }.toDouble() / days.size
+    }
+
     fun dayTotals(rows: List<ClassHour>, window: AfterHoursWindow): Map<Long, DayTotals> {
         val map = HashMap<Long, DayTotals>()
         for (r in rows) {
