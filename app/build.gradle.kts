@@ -1,3 +1,6 @@
+import org.gradle.api.tasks.testing.TestDescriptor
+import org.gradle.api.tasks.testing.TestListener
+import org.gradle.api.tasks.testing.TestResult
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
@@ -57,7 +60,7 @@ android {
     lint {
         abortOnError = true
         textReport = true
-        textOutput = file("stdout")
+        textOutput = File("stdout") // special value: print the report in the build log
         // Version-nag checks only: versions are pinned on purpose (see DECISIONS.md).
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
     }
@@ -72,6 +75,17 @@ tasks.withType<Test>().configureEach {
         events("failed")
         exceptionFormat = TestExceptionFormat.FULL
     }
+    // One summary line in the build log, e.g. "Unit tests: 70 run, 70 passed, 0 failed".
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) = Unit
+        override fun beforeTest(testDescriptor: TestDescriptor) = Unit
+        override fun afterTest(testDescriptor: TestDescriptor, result: TestResult) = Unit
+        override fun afterSuite(suite: TestDescriptor, result: TestResult) {
+            if (suite.parent == null) {
+                println("Unit tests: ${result.testCount} run, ${result.successfulTestCount} passed, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped")
+            }
+        }
+    })
 }
 
 // Libraries (all from Google/AndroidX, pinned to versions that match Kotlin 2.0.21 / AGP 8.7):
