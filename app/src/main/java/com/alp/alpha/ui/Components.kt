@@ -32,8 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -193,8 +194,9 @@ fun TickerItem(label: String, value: String, modifier: Modifier = Modifier, colo
 fun AppIcon(packageName: String, label: String, size: Dp = 30.dp) {
     val context = LocalContext.current
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by produceState<ImageBitmap?>(null, packageName) {
-        value = withContext(Dispatchers.IO) { AppIcons.load(context, packageName, px) }
+    var bitmap by remember(packageName) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(packageName, px) {
+        bitmap = withContext(Dispatchers.IO) { AppIcons.load(context, packageName, px) }
     }
     val shape = RoundedCornerShape(size * 0.28f)
     val b = bitmap

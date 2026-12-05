@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -189,7 +191,7 @@ fun PauseScreen(info: PauseInfo, startedAt: Long, onClose: () -> Unit, onOpen: (
 
     Box(Modifier.fillMaxSize().background(AlphaColors.Bg).safeDrawingPadding().testTag("pause_screen"), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(28.dp),
+            Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -206,10 +207,10 @@ object AppIcons {
     fun load(context: Context, packageName: String, sizePx: Int): ImageBitmap? {
         cache.get(packageName)?.let { return it }
         return try {
-            val d = context.packageManager.getApplicationIcon(packageName)
-            d.toBitmap(sizePx, sizePx).asImageBitmap().also { cache.put(packageName, it) }
-        } catch (e: PackageManager.NameNotFoundException) {
-            null
+            val d: Drawable? = context.packageManager.getApplicationIcon(packageName)
+            d?.toBitmap(sizePx, sizePx)?.asImageBitmap()?.also { cache.put(packageName, it) }
+        } catch (e: Exception) {
+            null // uninstalled app or a broken icon: the UI shows the app's initial instead
         }
     }
 }
