@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MyApp</string>
-    <string name="placeholder">Template is working. Ask Claude to build your app.</string>
+    <string name="app_name">Alpha</string>
+    <string name="friction_service_label">Alpha friction mode</string>
+    <string name="friction_service_description">Shows a short breathing pause before spending apps (social media, short video, games) open. Alpha only looks at which app comes to the foreground — never at what is on screen — and nothing leaves your phone.</string>
+    <string name="widget_small_label">Alpha · ring</string>
+    <string name="widget_small_description">Today\'s spending ring and alpha</string>
+    <string name="widget_medium_label">Alpha · market</string>
+    <string name="widget_medium_description">Ring, alpha, streak, top app and opportunity cost</string>
 </resources>
