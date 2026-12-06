@@ -1,5 +1,9 @@
 name: Build APK
 
+# Every push (any branch) and manual runs: unit tests + lint + debug APK, uploaded as the
+# "Alpha-apk" artifact. Pushes to main also publish a GitHub Release marked "latest"
+# (same as the template), so this link always gives the newest APK:
+# https://github.com/Alpcont/alpha/releases/latest/download/Alpha.apk
 on:
   push:
   workflow_dispatch:
@@ -25,8 +29,18 @@ jobs:
       - name: Read app name
         run: echo "APP=$(grep -oP 'rootProject.name = "\K[^"]+' settings.gradle.kts)" >> $GITHUB_ENV
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Unit tests, lint and debug APK
+        run: gradle testDebugUnitTest lintDebug assembleDebug --no-daemon --continue
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
 
       - name: Verify APK
         run: |
@@ -39,16 +53,23 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APP }}-APK
+          name: ${{ env.APP }}-apk
           path: app/build/outputs/apk/debug/${{ env.APP }}.apk
 
       # GitHub Release marked "latest", so this fixed link always downloads the newest APK:
       # https://github.com/<owner>/<repo>/releases/latest/download/<AppName>.apk
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          # The first main build of each version also gets a plain "v<version>" release (e.g. v1.0).
+          if ! gh release view "v$VER" > /dev/null 2>&1; then
+            gh release create "v$VER" "app/build/outputs/apk/debug/$APP.apk" --target "$GITHUB_SHA" \
+              --title "$APP $VER" --notes "First build of $APP $VER. Tap $APP.apk below to download and install." \
+              --latest=false
+          fi
           gh release create "v$VER-build${{ github.run_number }}" \
             "app/build/outputs/apk/debug/$APP.apk" \
             --title "$APP $VER (build ${{ github.run_number }})" \

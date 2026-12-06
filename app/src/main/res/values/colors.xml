@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- XML colours only for the window before Compose draws; the real palette is ui/theme/Theme.kt. -->
 <resources>
-    <color name="bg">#F5F2EC</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="text_primary">#23302B</color>
-    <color name="text_secondary">#6B756F</color>
-    <color name="brand">#2F8364</color>
+    <color name="bg">#FF0A0C0B</color>
+    <color name="accent">#FF3DDC97</color>
 </resources>
