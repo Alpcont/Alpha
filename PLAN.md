@@ -71,7 +71,7 @@
 
 ### Phase 6 — Verify & deliver
 - [x] Robolectric / Compose UI tests for main screens (+ Room database test)
-- [ ] CI green: testDebugUnitTest lintDebug assembleDebug
+- [x] CI green: testDebugUnitTest lintDebug assembleDebug (70 tests, lint 0 errors)
 - [x] README, WAKE_UP.md
-- [ ] PR "Alpha v1.0" → merge → release
-- [ ] Final line-by-line spec review
+- [x] PR "Alpha v1.0" (#1) → merge → release (main build publishes `v1.0` + latest)
+- [x] Final line-by-line spec review (leftovers and limitations: WAKE_UP.md §4)
